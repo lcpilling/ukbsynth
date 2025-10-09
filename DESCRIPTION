@@ -1,0 +1,38 @@
+Package: ukbsynth
+Type: Package
+Title: Synthetic UK Biobank Phenotype Generator
+Version: 0.1.0
+Authors@R: 
+    person(given = "Michel",
+           family = "Nivard",
+           email = "m.nivard@yourdomain.org",
+           role = c("aut", "cre"))
+Description: 
+    Provides tools to automatically extract metadata, summary statistics, and category codings 
+    from UK Biobank field pages (via the public Crystal web interface) and to generate realistic 
+    synthetic phenotypes for simulation and method development. 
+    Continuous variables are modeled using parametric or mixture distributions; 
+    categorical variables are simulated according to observed category codes.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends: 
+    R (>= 4.1)
+Imports: 
+    rvest,
+    dplyr,
+    stringr,
+    purrr,
+    chromote,
+    ggplot2,
+    patchwork,
+    extraDistr,
+    truncdist,
+    httr
+Suggests: 
+    devtools,
+    usethis
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+URL: https://github.com/michelnivard/ukbsynth
+BugReports: https://github.com/michelnivard/ukbsynth/issues
