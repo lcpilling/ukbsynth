@@ -87,8 +87,13 @@ extract_ukb_field <- function(field_id,
         field_type <- parts[1]
       }
     }
-
-    coding_id <- get_val("Coding")
+	
+	# find coding ID from HTML i.e., the digits that immediately follow string "encoded using Data-Coding "
+    if (stringr::str_detect(page |> rvest::html_text(trim = TRUE), "encoded using Data-Coding"))  {
+		coding_id <- page |> rvest::html_text(trim = TRUE) |>
+			stringr::str_extract(pattern="(?s)(?<=encoded using Data-Coding )\\d+")
+	}
+	
     n_total   <- as.numeric(gsub("[^0-9]", "", get_val("Item count")))
   }
 
@@ -135,21 +140,15 @@ extract_ukb_field <- function(field_id,
 
   # ---- Categories ----
   categories <- NULL
-  if (!is.na(coding_id) && grepl("Coding", coding_id)) {
-    code_link <- page %>%
-      html_elements("a") %>%
-      html_attr("href") %>%
-      .[grepl("coding.cgi", .)]
-    if (length(code_link) > 0) {
-      code_url <- paste0("https://biobank.ndph.ox.ac.uk/crystal/", code_link[1])
-      b$Page$navigate(code_url)
-      Sys.sleep(1)
-      html2 <- b$Runtime$evaluate("document.documentElement.outerHTML")$result$value
-      html2 <- sub("(?s)<noscript>.*?</noscript>", "", html2, perl = TRUE)
-      cat_tab <- rvest::read_html(html2) %>% html_elements("table") %>% .[[1]] %>% html_table()
-      names(cat_tab) <- c("Code", "Meaning")
-      categories <- cat_tab
-    }
+  if (!is.na(coding_id)) {
+    code_url <- paste0("https://biobank.ndph.ox.ac.uk/crystal/coding.cgi?id=", coding_id)
+    b$Page$navigate(code_url)
+    Sys.sleep(1)
+    html2 <- b$Runtime$evaluate("document.documentElement.outerHTML")$result$value
+    html2 <- sub("(?s)<noscript>.*?</noscript>", "", html2, perl = TRUE)
+    cat_tab <- rvest::read_html(html2) %>% rvest::html_elements("table") %>% .[[2]] %>% rvest::html_table()
+    names(cat_tab) <- c("Code", "Meaning")
+    categories <- cat_tab
   }
 
   list(
@@ -284,7 +283,7 @@ simulate_ukb_field <- function(field_id, N = 10000) {
   }
 
   ## -------- categorical ----------
-  else if (grepl("Categorical (single)", info$field_type, ignore.case = TRUE) &&
+  else if (stringr::str_detect(tmp$field_type, stringr::fixed("Categorical (single)")) &&
            !is.null(info$categories)) {
     cat_df <- info$categories
     probs <- rep(1 / nrow(cat_df), nrow(cat_df))
